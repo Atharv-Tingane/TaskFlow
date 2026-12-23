@@ -1,9 +1,77 @@
-import { User } from "../models/user.model.js"
+import { User } from "../models/user.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import {ApiError} from "../utils/ApiError.js"
-import {ApiResponse} from "../utils/ApiResponse.js"
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
 
-const registerUser = asyncHandler(async(req, res)=>{
+const registerUser = asyncHandler(async (req, res) => {
 
-})
+    const { username, email, fullName, password } = req.body;
 
+    // Validate required fields
+    if (
+        [fullName, email, username, password].some(
+            (field) => !field || field.trim() === ""
+        )
+    ) {
+        throw new ApiError(400, "All fields are required");
+    }
+
+    // Check if user already exists
+    const existedUser = await User.findOne({
+        $or: [
+            { username: username.toLowerCase().trim() },
+            { email: email.toLowerCase().trim() }
+        ]
+    });
+
+    if (existedUser) {
+        throw new ApiError(409, "User with email or username already exists");
+    }
+
+    // Get avatar local path
+    const avatarLocalPath = req.file?.path;
+
+    // Upload avatar if provided
+    let avatar = "";
+
+    if (avatarLocalPath) {
+        const avatarUpload = await uploadOnCloudinary(avatarLocalPath);
+
+        if (!avatarUpload) {
+            throw new ApiError(500, "Avatar upload failed");
+        }
+
+        avatar = avatarUpload.secure_url;
+    }
+
+    // Create user
+    const user = await User.create({
+        fullName: fullName.trim(),
+        email: email.toLowerCase().trim(),
+        password,
+        username: username.toLowerCase().trim(),
+        avatar
+    });
+
+    // Fetch user without sensitive fields
+    const createdUser = await User.findById(user._id).select(
+        "-password -refreshToken"
+    );
+
+    if (!createdUser) {
+        throw new ApiError(500, "Something went wrong while registering the user");
+    }
+
+    // Send response
+    return res.status(201).json(
+        new ApiResponse(
+            201,
+            createdUser,
+            "User registered successfully"
+        )
+    );
+
+});
+
+export { registerUser };
