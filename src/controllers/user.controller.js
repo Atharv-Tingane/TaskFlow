@@ -23,10 +23,12 @@ const generateAccessAndRefreshTokens = async (userId) => {
         return { accessToken, refreshToken };
 
     } catch (error) {
-        if (error instanceof ApiError) throw error;
+    console.log("Token generation error:", error);
 
-        throw new ApiError(500, "Error generating access and refresh tokens");
-    }
+    if (error instanceof ApiError) throw error;
+
+    throw new ApiError(500, "Error generating access and refresh tokens");
+}
 };
 
 const registerUser = asyncHandler(async (req, res) => {
