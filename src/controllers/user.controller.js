@@ -242,9 +242,49 @@ const getCurrentUser = asyncHandler(async(req, res) => {
     ))
 })
 
+const updateAccountDetails = asyncHandler(async (req, res) => {
+
+    const { fullName, email } = req.body;
+
+    if (!fullName || !email) {
+        throw new ApiError(400, "All fields are required");
+    }
+
+    // Check whether another user already has this email
+    const existedUser = await User.findOne({
+        email: email.toLowerCase().trim(),
+        _id: { $ne: req.user._id }
+    });
+
+    if (existedUser) {
+        throw new ApiError(409, "Email already exists");
+    }
+
+    // Update account details
+    const user = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set: {
+                fullName: fullName.trim(),
+                email: email.toLowerCase().trim()
+            }
+        },
+        { new: true, runValidators: true }
+    ).select("-password -refreshToken");
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, user, "Account details updated successfully")
+    );
+});
+
 export { registerUser,
     loginUser,
     logoutUser,
     refreshAccessToken,
-    getCurrentUser
+    getCurrentUser,
+    updateAccountDetails
  };
