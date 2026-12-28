@@ -22,8 +22,25 @@ const createProject = asyncHandler(async (req, res) => {
         .json(new ApiResponse(201, project, "Project created successfully"));
 });
 
+const getUserProjects = asyncHandler(async (req, res) => {
+
+    const userId = req.user._id;
+
+    const projects = await Project.find({
+        $or: [
+            { owner: userId },
+            { members: userId }
+        ]
+    });
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, projects, "Projects fetched successfully"));
+});
+
 
 
 export {
     createProject,
+    getUserProjects
 }
