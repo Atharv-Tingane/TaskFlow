@@ -68,10 +68,66 @@ const getProjectById = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, project, "Project fetched successfully"));
 });
 
+const updateProject = asyncHandler(async (req, res) => {
+
+    const { projectId } = req.params;
+    if (!projectId) {
+        throw new ApiError(400, "ProjectId required");
+    }
+
+    const { name, description } = req.body
+
+    // At least one field must be provided
+    if (name === undefined && description === undefined) {
+        throw new ApiError(400, "At least one field is required");
+    }
+
+    // Validate name if provided
+    if (name !== undefined && !name.trim()) {
+        throw new ApiError(400, "Project name cannot be empty");
+    }
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        throw new ApiError(404, "Project does not exist");
+    }
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+        throw new ApiError(403, "you are not authorized");
+    }
+    
+     const updateFields = {};
+
+    if (name !== undefined) {
+        updateFields.name = name.trim();
+    }
+
+    if (description !== undefined) {
+        updateFields.description = description.trim();
+    }
+
+    const updatedProject = await Project.findByIdAndUpdate(
+        projectId,
+        {
+            $set: {
+                name: name,
+                description: description
+            }
+        },
+        { new: true, runValidators: true }
+    );
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, updatedProject, "project Updated successfully"))
+})
+
 
 
 export {
     createProject,
     getUserProjects,
     getProjectById,
+    updateProject
 }
