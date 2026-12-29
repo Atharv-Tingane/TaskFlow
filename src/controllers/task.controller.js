@@ -65,6 +65,182 @@ const createTask = asyncHandler(async (req, res) => {
         .json(new ApiResponse(201, task, "Task created successfully"));
 });
 
+const getProjectTasks = asyncHandler(async(req, res)=>{
+        const { projectId } = req.params;
+
+    if (!projectId) {
+        throw new ApiError(400, "ProjectId required");
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        throw new ApiError(404, "Project does not exist");
+    }
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    const isMember = project.members.some(
+        (id) => id.toString() === req.user._id.toString()
+    );
+
+    if (!isOwner && !isMember) {
+        throw new ApiError(403, "You are not authorized");
+    }
+    const tasks = await Task.find({ project: projectId });
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200,tasks, "all tasks fetched"));
+});
+
+const getTaskById = asyncHandler(async (req, res) => {
+
+    const { taskId } = req.params;
+
+    if (!taskId) {
+        throw new ApiError(400, "TaskId required");
+    }
+
+    // Find task
+    const task = await Task.findById(taskId);
+
+    if (!task) {
+        throw new ApiError(404, "Task not found");
+    }
+
+    // Find associated project
+    const project = await Project.findById(task.project);
+
+    if (!project) {
+        throw new ApiError(404, "Project not found");
+    }
+
+    // Check owner
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    // Check member
+    const isMember = project.members.some(
+        (id) => id.toString() === req.user._id.toString()
+    );
+
+    if (!isOwner && !isMember) {
+        throw new ApiError(403, "You are not authorized");
+    }
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, task, "Task fetched successfully"));
+});
+
+const updateTask = asyncHandler(async(req, res)=>{
+     const { taskId } = req.params;
+
+    if (!taskId) {
+        throw new ApiError(400, "TaskId required");
+    }
+
+    // Find task
+    const task = await Task.findById(taskId);
+
+    if (!task) {
+        throw new ApiError(404, "Task not found");
+    }
+
+    // Find associated project
+    const project = await Project.findById(task.project);
+
+    if (!project) {
+        throw new ApiError(404, "Project not found");
+    }
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    // Check member
+    const isMember = project.members.some(
+        (id) => id.toString() === req.user._id.toString()
+    );
+
+    if (!isOwner && !isMember) {
+        throw new ApiError(403, "You are not authorized");
+    }
+    const { title, description, status, priority, dueDate, assignedTo } = req.body;
+
+const updateFields = {};
+
+// 5. Update only the fields supplied in the request body
+
+if (title !== undefined) {
+    if (!title.trim()) {
+        throw new ApiError(400, "Title cannot be empty");
+    }
+    updateFields.title = title.trim();
+}
+
+if (description !== undefined) {
+    updateFields.description = description.trim();
+}
+
+if (status !== undefined) {
+    updateFields.status = status;
+}
+
+if (priority !== undefined) {
+    updateFields.priority = priority;
+}
+
+if (dueDate !== undefined) {
+    updateFields.dueDate = dueDate;
+}
+
+// 6 & 7. Validate assignedTo and allow null to unassign
+
+if (assignedTo !== undefined) {
+    if (assignedTo === null) {
+        updateFields.assignedTo = null;
+    } else {
+        const assignedUser = await User.findById(assignedTo);
+
+        if (!assignedUser) {
+            throw new ApiError(404, "Assigned user not found");
+        }
+
+        const isAssignedMember = project.members.some(
+            (id) => id.toString() === assignedTo.toString()
+        );
+
+        const isAssignedOwner =
+            project.owner.toString() === assignedTo.toString();
+
+        if (!isAssignedMember && !isAssignedOwner) {
+            throw new ApiError(
+                400,
+                "Assigned user does not belong to this project"
+            );
+        }
+
+        updateFields.assignedTo = assignedTo;
+    }
+}
+
+if (Object.keys(updateFields).length === 0) {
+    throw new ApiError(400, "No fields provided for update");
+}
+
+// 8. Return the updated task
+
+const updatedTask = await Task.findByIdAndUpdate(
+    taskId,
+    { $set: updateFields },
+    { new: true, runValidators: true }
+);
+
+return res.status(200).json(
+    new ApiResponse(200, updatedTask, "Task updated successfully")
+);
+})
+
 export {
     createTask,
+    getProjectTasks,
+    getTaskById,
+    updateTask
 }
