@@ -3,10 +3,10 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { createProject,
          getUserProjects,
          getProjectById,
-        updateProject,
-    deleteProject,
-addMemberToProject,
-removeMemberFromProject } from "../controllers/project.controller.js";
+         updateProject,
+         deleteProject,
+         addMemberToProject,
+         removeMemberFromProject } from "../controllers/project.controller.js";
 
 const router = Router();
 
