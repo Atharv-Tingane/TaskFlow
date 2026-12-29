@@ -238,9 +238,48 @@ return res.status(200).json(
 );
 })
 
+const deleteTask = asyncHandler(async(req, res)=>{
+         const { taskId } = req.params;
+
+    if (!taskId) {
+        throw new ApiError(400, "TaskId required");
+    }
+
+    // Find task
+    const task = await Task.findById(taskId);
+
+    if (!task) {
+        throw new ApiError(404, "Task not found");
+    }
+
+    // Find associated project
+    const project = await Project.findById(task.project);
+
+    if (!project) {
+        throw new ApiError(404, "Project not found");
+    }
+
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    const isMember = project.members.some(
+        (id) => id.toString() === req.user._id.toString()
+    );
+
+    if (!isOwner && !isMember) {
+        throw new ApiError(403, "You are not authorized");
+    }
+    const deletedTask = await Task.findByIdAndDelete(taskId);
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, deletedTask, "Task deleted successfully"))
+
+})
+
 export {
     createTask,
     getProjectTasks,
     getTaskById,
-    updateTask
+    updateTask,
+    deleteTask
 }
