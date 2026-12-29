@@ -1,4 +1,5 @@
 import { User } from "../models/user.model.js";
+import { Task } from "../models/task.model.js";
 import { Project } from "../models/project.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -96,7 +97,7 @@ const updateProject = asyncHandler(async (req, res) => {
     if (!isOwner) {
         throw new ApiError(403, "you are not authorized");
     }
-    
+
      const updateFields = {};
 
     if (name !== undefined) {
@@ -123,11 +124,39 @@ const updateProject = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, updatedProject, "project Updated successfully"))
 })
 
+const deleteProject = asyncHandler(async(req, res)=>{
+    const { projectId } = req.params;
+
+    if (!projectId) {
+        throw new ApiError(400, "ProjectId required");
+    }
+
+     const project = await Project.findById(projectId);
+
+    if (!project) {
+        throw new ApiError(404, "Project does not exist");
+    }
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+        throw new ApiError(403, "you are not authorized");
+    }
+     await Task.deleteMany({ project: projectId });
+
+    // Delete project
+    const deletedProject = await Project.findByIdAndDelete(projectId);
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, deletedProject, "Project deleted successfully"));
+});
+
 
 
 export {
     createProject,
     getUserProjects,
     getProjectById,
-    updateProject
+    updateProject,
+    deleteProject
 }
