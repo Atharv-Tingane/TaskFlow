@@ -151,6 +151,113 @@ const deleteProject = asyncHandler(async(req, res)=>{
         .json(new ApiResponse(200, deletedProject, "Project deleted successfully"));
 });
 
+const addMemberToProject = asyncHandler(async (req, res) => {
+
+    const { projectId } = req.params;
+    const { userId } = req.body;
+
+    if (!projectId) {
+        throw new ApiError(400, "ProjectId required");
+    }
+
+    if (!userId) {
+        throw new ApiError(400, "userId required");
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        throw new ApiError(404, "Project not found");
+    }
+
+    // Check owner
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+        throw new ApiError(403, "You are not authorized");
+    }
+
+    // Check whether user exists
+    const user = await User.findById(userId);
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
+
+    // Check whether user is already a member
+    const isMember = project.members.some(
+        (memberId) => memberId.toString() === userId
+    );
+
+    if (isMember) {
+        throw new ApiError(409, "User is already a member");
+    }
+
+    // Add member
+    const updatedProject = await Project.findByIdAndUpdate(
+        projectId,
+        {
+            $addToSet: {
+                members: userId
+            }
+        },
+        { new: true }
+    );
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, updatedProject, "Member added successfully"));
+});
+
+const removeMemberFromProject = asyncHandler(async (req, res) => {
+
+    const { projectId, memberId } = req.params;
+
+    if (!projectId || !memberId) {
+        throw new ApiError(400, "ProjectId and MemberId are required");
+    }
+
+    // Find project
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        throw new ApiError(404, "Project not found");
+    }
+
+    // Check project owner
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+        throw new ApiError(403, "You are not authorized");
+    }
+
+    // Check whether user is a member
+    const isMember = project.members.some(
+        (id) => id.toString() === memberId
+    );
+
+    if (!isMember) {
+        throw new ApiError(404, "User is not a member of this project");
+    }
+
+    // Remove member
+    const updatedProject = await Project.findByIdAndUpdate(
+        projectId,
+        {
+            $pull: {
+                members: memberId
+            }
+        },
+        { new: true }
+    );
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(200, updatedProject, "Member removed successfully")
+        );
+});
+
 
 
 export {
@@ -158,5 +265,7 @@ export {
     getUserProjects,
     getProjectById,
     updateProject,
-    deleteProject
+    deleteProject,
+    addMemberToProject,
+    removeMemberFromProject
 }
