@@ -86,11 +86,41 @@ const getProjectTasks = asyncHandler(async(req, res)=>{
     if (!isOwner && !isMember) {
         throw new ApiError(403, "You are not authorized");
     }
-    const tasks = await Task.find({ project: projectId });
+    // Filtering
+   const { status, priority, assignedTo } = req.query;
 
-    return res
-    .status(200)
-    .json(new ApiResponse(200,tasks, "all tasks fetched"));
+const filter = {
+    project: projectId
+};
+
+if (status) {
+    filter.status = status;
+}
+
+if (priority) {
+    filter.priority = priority;
+}
+
+if (assignedTo) {
+    filter.assignedTo = assignedTo;
+}
+// Sorting
+// Ascending = 1 & decending = -1
+    const { sortBy, order } = req.query;
+    const sortOptions = {};
+    if (sortBy == "createdAt" || sortBy == "dueDate") {
+        const sortOrder = order === "asc" ? 1 : -1;
+        sortOptions[sortBy] = sortOrder;
+    }
+if (!sortBy) {
+    sortOptions.createdAt = -1;
+}
+const tasks = await Task.find(filter).sort(sortOptions);
+
+return res
+.status(200)
+.json(new ApiResponse(200, tasks, "All tasks fetched successfully"));
+
 });
 
 const getTaskById = asyncHandler(async (req, res) => {
