@@ -108,18 +108,56 @@ if (assignedTo) {
 // Ascending = 1 & decending = -1
     const { sortBy, order } = req.query;
     const sortOptions = {};
-    if (sortBy == "createdAt" || sortBy == "dueDate") {
+    if (sortBy === "createdAt" || sortBy === "dueDate") {
         const sortOrder = order === "asc" ? 1 : -1;
         sortOptions[sortBy] = sortOrder;
     }
-if (!sortBy) {
+   else {
     sortOptions.createdAt = -1;
 }
-const tasks = await Task.find(filter).sort(sortOptions);
 
-return res
-.status(200)
-.json(new ApiResponse(200, tasks, "All tasks fetched successfully"));
+// Pagination
+const page = Number(req.query.page) || 1;
+const limit = Number(req.query.limit) || 10;
+
+if (page < 1) {
+    throw new ApiError(400, "Page must be at least 1");
+}
+
+if (limit < 1 || limit > 100) {
+    throw new ApiError(400, "Limit must be between 1 and 100");
+}
+
+const skip = (page - 1) * limit;
+
+const tasks = await Task.find(filter)
+    .sort(sortOptions)
+    .skip(skip)
+    .limit(limit);
+
+const totalTasks = await Task.countDocuments(filter);
+const totalPages = Math.ceil(totalTasks / limit);
+
+const hasNextPage = page < totalPages;
+const hasPrevPage = page > 1;
+
+return res.status(200).json(
+    new ApiResponse(
+        200,
+        {
+            tasks,
+            pagination: {
+                totalTasks,
+                currentPage: page,
+                limit,
+                totalPages,
+                hasNextPage,
+                hasPrevPage
+            }
+        },
+        "Tasks fetched successfully"
+    )
+);
 
 });
 
