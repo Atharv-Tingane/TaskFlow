@@ -47,7 +47,9 @@ const getProjectById = asyncHandler(async (req, res) => {
     if (!projectId) {
         throw new ApiError(400, "ProjectId required");
     }
-
+    if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid Project ID");
+}
     const project = await Project.findById(projectId);
 
     if (!project) {
@@ -87,6 +89,10 @@ const updateProject = asyncHandler(async (req, res) => {
     if (name !== undefined && !name.trim()) {
         throw new ApiError(400, "Project name cannot be empty");
     }
+
+    if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid Project ID");
+}
     const project = await Project.findById(projectId);
 
     if (!project) {
@@ -130,7 +136,9 @@ const deleteProject = asyncHandler(async(req, res)=>{
     if (!projectId) {
         throw new ApiError(400, "ProjectId required");
     }
-
+    if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid Project ID");
+}
      const project = await Project.findById(projectId);
 
     if (!project) {

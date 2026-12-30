@@ -4,6 +4,7 @@ import { Project } from "../models/project.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import mongoose from "mongoose";
 
 const createTask = asyncHandler(async (req, res) => {
 
@@ -12,6 +13,10 @@ const createTask = asyncHandler(async (req, res) => {
     if (!title || !title.trim() || !projectId) {
         throw new ApiError(400, "Title and projectId are required");
     }
+
+    if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid Project ID");
+}
 
     // Find project
     const project = await Project.findById(projectId);
@@ -169,6 +174,10 @@ const getTaskById = asyncHandler(async (req, res) => {
         throw new ApiError(400, "TaskId required");
     }
 
+    if (!mongoose.isValidObjectId(taskId)) {
+    throw new ApiError(400, "Invalid Task ID");
+}
+
     // Find task
     const task = await Task.findById(taskId);
 
@@ -207,6 +216,9 @@ const updateTask = asyncHandler(async(req, res)=>{
         throw new ApiError(400, "TaskId required");
     }
 
+    if (!mongoose.isValidObjectId(taskId)) {
+    throw new ApiError(400, "Invalid Task ID");
+   }
     // Find task
     const task = await Task.findById(taskId);
 
@@ -312,7 +324,9 @@ const deleteTask = asyncHandler(async(req, res)=>{
     if (!taskId) {
         throw new ApiError(400, "TaskId required");
     }
-
+if (!mongoose.isValidObjectId(taskId)) {
+    throw new ApiError(400, "Invalid Task ID");
+}
     // Find task
     const task = await Task.findById(taskId);
 
