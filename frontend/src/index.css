@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans", sans-serif;
+
+  --color-background: #F7F6F2;
+  --color-surface: #FFFFFF;
+
+  --color-text-primary: #252A30;
+  --color-text-secondary: #69717C;
+
+  --color-border: #E5E3DD;
+
+  --color-accent: #526D87;
+  --color-accent-hover: #405A73;
+
+  --color-success: #4D8065;
+  --color-warning: #B98542;
+  --color-danger: #B65C58;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: "IBM Plex Sans", sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}

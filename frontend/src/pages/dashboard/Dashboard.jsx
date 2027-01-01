@@ -1,8 +1,10 @@
 function Dashboard() {
   return (
-    <div>
-      <h1>Dashboard</h1>
-    </div>
+<div className="bg-background text-text-primary">
+  <h1 className="text-2xl font-semibold">
+    Dashboard
+  </h1>
+</div>
   )
 }
 

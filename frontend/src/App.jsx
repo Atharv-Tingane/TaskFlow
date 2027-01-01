@@ -4,13 +4,20 @@ import Login from "./pages/auth/login"
 import Register from "./pages/auth/Register"
 import Dashboard from "./pages/dashboard/Dashboard"
 
+import AppLayout from "./layouts/AppLayout"
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Authentication routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* Application routes */}
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )
