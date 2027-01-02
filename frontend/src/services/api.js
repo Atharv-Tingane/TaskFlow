@@ -11,6 +11,18 @@ const api = axios.create({
   },
 })
 
+// Let the browser attach the multipart boundary when uploading FormData
+api.interceptors.request.use((config) => {
+  if (config.data instanceof FormData && config.headers) {
+    if (typeof config.headers.delete === "function") {
+      config.headers.delete("Content-Type")
+    } else {
+      delete config.headers["Content-Type"]
+    }
+  }
+  return config
+})
+
 let unauthorizedHandler = null
 
 export function setUnauthorizedHandler(handler) {

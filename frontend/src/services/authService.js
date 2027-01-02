@@ -45,3 +45,19 @@ export async function changePassword({ oldPassword, newPassword }) {
   })
   return response.data
 }
+
+export async function searchUsers(query, { signal } = {}) {
+  const response = await api.get("/users/search", {
+    params: { query: query.trim() },
+    signal,
+    timeout: 10000,
+  })
+  return response.data.data || []
+}
+
+export async function updateUserAvatar(file) {
+  const formData = new FormData()
+  formData.append("avatar", file)
+  const response = await api.patch("/users/avatar", formData)
+  return response.data.data
+}

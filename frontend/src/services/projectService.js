@@ -39,3 +39,10 @@ export async function removeProjectMember(projectId, memberId) {
   const response = await api.delete(`/projects/${projectId}/members/${memberId}`)
   return response.data.data
 }
+
+export async function updateProjectCoverImage(projectId, file) {
+  const formData = new FormData()
+  formData.append("coverImage", file)
+  const response = await api.patch(`/projects/${projectId}/cover`, formData)
+  return response.data.data
+}

@@ -6,7 +6,9 @@ import { createProject,
          updateProject,
          deleteProject,
          addMemberToProject,
-         removeMemberFromProject } from "../controllers/project.controller.js";
+         removeMemberFromProject,
+         updateProjectCoverImage } from "../controllers/project.controller.js";
+import { upload } from "../middlewares/multer.middleware.js";
 import { createProjectSchema, updateProjectSchema } from "../validators/project.validator.js";
 import { validate } from "../middlewares/validate.middleware.js";
 
@@ -28,6 +30,9 @@ router.route("/:projectId/members")
 
 router.route("/:projectId/members/:memberId")
     .delete(verifyJWT, removeMemberFromProject);
+
+router.route("/:projectId/cover")
+    .patch(verifyJWT, upload.single("coverImage"), updateProjectCoverImage);
 
 export default router;
 // const router = Router();

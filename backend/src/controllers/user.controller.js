@@ -2,7 +2,7 @@ import { User } from "../models/user.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { uploadOnCloudinary, safeUnlink } from "../utils/cloudinary.js";
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose";
 
@@ -73,7 +73,7 @@ const registerUser = asyncHandler(async (req, res) => {
     let avatar = "";
 
     if (avatarLocalPath) {
-        const avatarUpload = await uploadOnCloudinary(avatarLocalPath);
+        const avatarUpload = await uploadOnCloudinary(avatarLocalPath, "taskflow/avatars");
 
         if (!avatarUpload) {
             throw new ApiError(500, "Avatar upload failed");
@@ -305,11 +305,78 @@ const changeCurrentPassword = asyncHandler(async(req, res)=>{
     .json(new ApiResponse(200, {}, "Password changed successfully"))
 })
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const searchUsers = asyncHandler(async (req, res) => {
+    const rawQuery = typeof req.query.query === "string" ? req.query.query.trim() : "";
+
+    if (!rawQuery) {
+        throw new ApiError(400, "Search query is required");
+    }
+
+    if (rawQuery.length > 100) {
+        throw new ApiError(400, "Search query is too long");
+    }
+
+    const safePattern = escapeRegex(rawQuery);
+
+    const users = await User.find({
+        _id: { $ne: req.user._id },
+        $or: [
+            { username: { $regex: safePattern, $options: "i" } },
+            { email: { $regex: safePattern, $options: "i" } }
+        ]
+    })
+        .select("_id fullName username email avatar")
+        .sort({ username: 1 })
+        .limit(10)
+        .lean();
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, users, "Users fetched successfully"));
+});
+
+const updateUserAvatar = asyncHandler(async (req, res) => {
+    const avatarLocalPath = req.file?.path;
+
+    if (!avatarLocalPath) {
+        throw new ApiError(400, "Avatar image file is required");
+    }
+
+    const avatarUpload = await uploadOnCloudinary(avatarLocalPath, "taskflow/avatars");
+
+    if (!avatarUpload?.secure_url) {
+        safeUnlink(avatarLocalPath);
+        throw new ApiError(500, "Failed to upload avatar image");
+    }
+
+    const user = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set: {
+                avatar: avatarUpload.secure_url
+            }
+        },
+        { new: true }
+    ).select("-password -refreshToken");
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, user, "Avatar updated successfully"));
+});
+
 export { registerUser,
     loginUser,
     logoutUser,
     refreshAccessToken,
     getCurrentUser,
     updateAccountDetails,
-    changeCurrentPassword
+    changeCurrentPassword,
+    searchUsers,
+    updateUserAvatar
  };

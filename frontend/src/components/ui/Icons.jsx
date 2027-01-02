@@ -287,3 +287,13 @@ export function MoonIcon(props) {
     </IconBase>
   )
 }
+
+export function ImageIcon(props) {
+  return (
+    <IconBase {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="m20.5 15.5-4.8-4.5a1 1 0 0 0-1.4 0L6.5 18.5" />
+    </IconBase>
+  )
+}

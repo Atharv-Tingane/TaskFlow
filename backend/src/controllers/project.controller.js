@@ -5,6 +5,7 @@ import { Project } from "../models/project.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import { uploadOnCloudinary, safeUnlink } from "../utils/cloudinary.js";
 
 const createProject = asyncHandler(async (req, res) => {
     const { name, description } = req.body;
@@ -166,8 +167,16 @@ const addMemberToProject = asyncHandler(async (req, res) => {
         throw new ApiError(400, "ProjectId required");
     }
 
+    if (!mongoose.isValidObjectId(projectId)) {
+        throw new ApiError(400, "Invalid Project ID");
+    }
+
     if (!userId) {
         throw new ApiError(400, "userId required");
+    }
+
+    if (!mongoose.isValidObjectId(userId)) {
+        throw new ApiError(400, "Invalid User ID");
     }
 
     const project = await Project.findById(projectId);
@@ -183,6 +192,11 @@ const addMemberToProject = asyncHandler(async (req, res) => {
         throw new ApiError(403, "You are not authorized");
     }
 
+    // Prevent adding the project owner as a member
+    if (project.owner.toString() === userId.toString()) {
+        throw new ApiError(400, "Project owner is already part of this project");
+    }
+
     // Check whether user exists
     const user = await User.findById(userId);
 
@@ -192,7 +206,7 @@ const addMemberToProject = asyncHandler(async (req, res) => {
 
     // Check whether user is already a member
     const isMember = project.members.some(
-        (memberId) => memberId.toString() === userId
+        (memberId) => memberId.toString() === userId.toString()
     );
 
     if (isMember) {
@@ -264,7 +278,54 @@ const removeMemberFromProject = asyncHandler(async (req, res) => {
         );
 });
 
+const updateProjectCoverImage = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const coverLocalPath = req.file?.path;
 
+    if (!projectId || !mongoose.isValidObjectId(projectId)) {
+        safeUnlink(coverLocalPath);
+        throw new ApiError(400, "Invalid Project ID");
+    }
+
+    if (!coverLocalPath) {
+        throw new ApiError(400, "Cover image file is required");
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        safeUnlink(coverLocalPath);
+        throw new ApiError(404, "Project not found");
+    }
+
+    const isOwner = project.owner.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+        safeUnlink(coverLocalPath);
+        throw new ApiError(403, "Only the project owner can update the cover image");
+    }
+
+    const coverUpload = await uploadOnCloudinary(coverLocalPath, "taskflow/covers");
+
+    if (!coverUpload?.secure_url) {
+        safeUnlink(coverLocalPath);
+        throw new ApiError(500, "Failed to upload cover image");
+    }
+
+    const updatedProject = await Project.findByIdAndUpdate(
+        projectId,
+        {
+            $set: {
+                coverImage: coverUpload.secure_url
+            }
+        },
+        { new: true }
+    );
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, updatedProject, "Cover image updated successfully"));
+});
 
 export {
     createProject,
@@ -273,5 +334,6 @@ export {
     updateProject,
     deleteProject,
     addMemberToProject,
-    removeMemberFromProject
+    removeMemberFromProject,
+    updateProjectCoverImage
 }

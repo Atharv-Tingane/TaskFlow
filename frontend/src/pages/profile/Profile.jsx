@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import toast from "react-hot-toast"
 import PageHeader from "../../components/common/PageHeader"
@@ -7,9 +7,9 @@ import Button from "../../components/ui/Button"
 import ErrorMessage from "../../components/ui/ErrorMessage"
 import Input from "../../components/ui/Input"
 import {
-  CheckIcon,
   EyeIcon,
   EyeOffIcon,
+  ImageIcon,
   LogoutIcon,
 } from "../../components/ui/Icons"
 import { useAuth } from "../../hooks/useAuth"
@@ -17,7 +17,9 @@ import { extractApiError } from "../../services/api"
 import {
   changePassword,
   updateAccountDetails,
+  updateUserAvatar,
 } from "../../services/authService"
+import { validateImageFile } from "../../utils/validateImage"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -43,25 +45,37 @@ function Profile() {
   const [passwordApiError, setPasswordApiError] = useState("")
   const [savingPassword, setSavingPassword] = useState(false)
 
-  // Copy User ID & Logout state
-  const [copiedId, setCopiedId] = useState(false)
+  // Avatar & Logout state
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const fileInputRef = useRef(null)
+
+  async function handleAvatarChange(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+
+    const validationError = validateImageFile(file)
+    if (validationError) {
+      toast.error(validationError)
+      return
+    }
+
+    setUploadingAvatar(true)
+    try {
+      const updated = await updateUserAvatar(file)
+      updateUser(updated)
+      toast.success("Profile photo updated.")
+    } catch (err) {
+      toast.error(extractApiError(err, "Could not upload profile photo."))
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
 
   const accountUnchanged =
     fullName.trim() === (user?.fullName || "") &&
     email.trim().toLowerCase() === (user?.email || "").toLowerCase()
-
-  async function handleCopyId() {
-    if (!user?._id) return
-    try {
-      await navigator.clipboard.writeText(user._id)
-      setCopiedId(true)
-      toast.success("User ID copied.")
-      setTimeout(() => setCopiedId(false), 2000)
-    } catch {
-      toast.error("Could not copy User ID.")
-    }
-  }
 
   async function handleAccountSubmit(event) {
     event.preventDefault()
@@ -176,43 +190,34 @@ function Profile() {
               <h2 className="truncate text-[17px] font-semibold leading-[22px] text-text-primary">
                 {user?.fullName || "Account"}
               </h2>
-              <p className="mt-0.5 truncate text-[13px] text-text-secondary">
-                {user?.username ? `@${user.username}` : ""}
-                {user?.username && user?.email ? " · " : ""}
-                {user?.email || ""}
-              </p>
+              {user?.username && (
+                <p className="mt-0.5 truncate text-[13px] text-text-secondary">
+                  @{user.username}
+                </p>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Shareable User ID for adding to projects */}
-        {user?._id && (
-          <div className="mt-5 flex flex-col gap-2 rounded-[6px] border border-border-subtle bg-subtle px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-text-secondary">
-                User ID (share to join projects)
-              </p>
-              <p className="mt-0.5 truncate font-mono text-[12px] text-text-primary">
-                {user._id}
-              </p>
-            </div>
+          <div className="shrink-0">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleAvatarChange}
+              className="hidden"
+              aria-label="Upload profile photo"
+            />
             <Button
               variant="secondary"
               size="sm"
-              onClick={handleCopyId}
-              className="w-fit"
+              loading={uploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
             >
-              {copiedId ? (
-                <>
-                  <CheckIcon size={14} className="text-success" />
-                  Copied
-                </>
-              ) : (
-                "Copy ID"
-              )}
+              <ImageIcon size={14} />
+              {user?.avatar ? "Change photo" : "Upload photo"}
             </Button>
           </div>
-        )}
+        </div>
       </section>
 
       {/* Update Account Details */}

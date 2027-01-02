@@ -32,6 +32,15 @@ app.use("/api/v1/dashboard", dashboardRouter);
 
 // Global error handler
 app.use((err, req, res, _next) => {
+    if (err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+            success: false,
+            statusCode: 400,
+            message: "Image size must be 5 MB or less",
+            errors: []
+        });
+    }
+
     const statusCode = err.statusCode || 500;
     return res.status(statusCode).json({
         success: false,

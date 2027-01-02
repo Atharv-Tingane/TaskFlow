@@ -3,12 +3,10 @@ import Avatar from "../ui/Avatar"
 import Badge from "../ui/Badge"
 import Button from "../ui/Button"
 import ConfirmationDialog from "../ui/ConfirmationDialog"
-import Input from "../ui/Input"
+import AddMemberModal from "./AddMemberModal"
 import { TrashIcon, UserPlusIcon } from "../ui/Icons"
 
-const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i
-
-function resolvePerson(entry, currentUser) {
+function resolvePerson(entry, currentUser, knownUsersById = {}) {
   if (!entry) return { id: "", name: "Unknown user", subtitle: "" }
 
   if (typeof entry === "object") {
@@ -30,6 +28,18 @@ function resolvePerson(entry, currentUser) {
     }
   }
 
+  const known = knownUsersById[idStr]
+  if (known) {
+    return {
+      id: idStr,
+      name: known.fullName || known.username || idStr,
+      subtitle: known.username
+        ? `@${known.username}${known.email ? ` · ${known.email}` : ""}`
+        : known.email || idStr,
+      avatar: known.avatar || "",
+    }
+  }
+
   return {
     id: idStr,
     name: `User ${idStr.slice(-6)}`,
@@ -42,52 +52,23 @@ function ProjectMembers({
   owner,
   members = [],
   currentUser,
+  knownUsersById = {},
   isOwner = false,
   onAddMember,
   onRemoveMember,
 }) {
-  const [userId, setUserId] = useState("")
-  const [inputError, setInputError] = useState("")
-  const [adding, setAdding] = useState(false)
-
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [memberToRemove, setMemberToRemove] = useState(null)
   const [removing, setRemoving] = useState(false)
 
-  const ownerInfo = resolvePerson(owner, currentUser)
+  const ownerInfo = resolvePerson(owner, currentUser, knownUsersById)
   const ownerId = ownerInfo.id
 
   const memberList = members
-    .map((m) => resolvePerson(m, currentUser))
+    .map((m) => resolvePerson(m, currentUser, knownUsersById))
     .filter((m) => m.id && m.id !== ownerId)
 
-  async function handleAddSubmit(event) {
-    event.preventDefault()
-    const trimmed = userId.trim()
-
-    if (!trimmed) {
-      setInputError("User ID is required.")
-      return
-    }
-    if (!OBJECT_ID_PATTERN.test(trimmed)) {
-      setInputError("Enter a valid 24-character MongoDB User ID.")
-      return
-    }
-    if (trimmed === ownerId) {
-      setInputError("The project owner is already part of this project.")
-      return
-    }
-
-    setInputError("")
-    setAdding(true)
-    try {
-      await onAddMember?.(trimmed)
-      setUserId("")
-    } catch (message) {
-      setInputError(typeof message === "string" ? message : "Could not add member.")
-    } finally {
-      setAdding(false)
-    }
-  }
+  const existingMemberIds = memberList.map((m) => m.id)
 
   async function handleConfirmRemove() {
     if (!memberToRemove) return
@@ -102,51 +83,29 @@ function ProjectMembers({
 
   return (
     <div className="rounded-[8px] border border-border bg-surface">
-      <div className="border-b border-border-subtle px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold text-text-primary">
-          Members
-        </h2>
-        <p className="mt-0.5 text-[12px] text-text-secondary">
-          {memberList.length + 1}{" "}
-          {memberList.length + 1 === 1 ? "person has" : "people have"} access to
-          this project.
-        </p>
-      </div>
+      <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-text-primary">
+            Members
+          </h2>
+          <p className="mt-0.5 text-[12px] text-text-secondary">
+            {memberList.length + 1}{" "}
+            {memberList.length + 1 === 1 ? "person has" : "people have"} access
+            to this project.
+          </p>
+        </div>
 
-      {/* Add member form (owner only) */}
-      {isOwner && onAddMember && (
-        <form
-          onSubmit={handleAddSubmit}
-          noValidate
-          className="border-b border-border-subtle bg-subtle px-5 py-4"
-        >
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
-            <div className="flex-1">
-              <Input
-                label="Add member by User ID"
-                name="memberUserId"
-                placeholder="64f1c2e9b8a1d3..."
-                value={userId}
-                onChange={(event) => {
-                  setUserId(event.target.value)
-                  if (inputError) setInputError("")
-                }}
-                error={inputError}
-                hint="Teammates can copy their User ID from their Profile page."
-              />
-            </div>
-            <Button
-              type="submit"
-              size="md"
-              loading={adding}
-              className="sm:mt-[26px]"
-            >
-              <UserPlusIcon size={15} />
-              Add Member
-            </Button>
-          </div>
-        </form>
-      )}
+        {isOwner && onAddMember && (
+          <Button
+            size="sm"
+            onClick={() => setIsAddModalOpen(true)}
+            className="w-fit"
+          >
+            <UserPlusIcon size={14} />
+            Add Member
+          </Button>
+        )}
+      </div>
 
       {/* Member list */}
       <ul className="divide-y divide-border-subtle">
@@ -163,7 +122,7 @@ function ProjectMembers({
                   <span className="text-[12px] text-text-tertiary">(You)</span>
                 )}
               </div>
-              <p className="truncate font-mono text-[12px] text-text-secondary">
+              <p className="truncate text-[12px] text-text-secondary">
                 {ownerInfo.subtitle}
               </p>
             </div>
@@ -195,7 +154,7 @@ function ProjectMembers({
                       </span>
                     )}
                   </div>
-                  <p className="truncate font-mono text-[12px] text-text-secondary">
+                  <p className="truncate text-[12px] text-text-secondary">
                     {member.subtitle}
                   </p>
                 </div>
@@ -219,6 +178,18 @@ function ProjectMembers({
         })}
       </ul>
 
+      {/* Add Members Search Modal */}
+      {isOwner && onAddMember && (
+        <AddMemberModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          ownerId={ownerId}
+          existingMemberIds={existingMemberIds}
+          onAddMember={onAddMember}
+        />
+      )}
+
+      {/* Remove Member Confirmation */}
       <ConfirmationDialog
         isOpen={Boolean(memberToRemove)}
         onClose={() => setMemberToRemove(null)}

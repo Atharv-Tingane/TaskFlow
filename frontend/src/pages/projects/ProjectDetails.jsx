@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import toast from "react-hot-toast"
 import PageHeader from "../../components/common/PageHeader"
@@ -17,6 +17,7 @@ import {
   ArrowLeftIcon,
   CheckSquareIcon,
   EditIcon,
+  ImageIcon,
   PlusIcon,
   TrashIcon,
 } from "../../components/ui/Icons"
@@ -29,7 +30,9 @@ import {
   getProjects,
   removeProjectMember,
   updateProject,
+  updateProjectCoverImage,
 } from "../../services/projectService"
+import { validateImageFile } from "../../utils/validateImage"
 import {
   createTask,
   deleteTask,
@@ -83,6 +86,32 @@ function ProjectDetails() {
   const [savingTask, setSavingTask] = useState(false)
   const [deletingTask, setDeletingTask] = useState(null)
   const [isDeletingTask, setIsDeletingTask] = useState(false)
+  const [knownUsersById, setKnownUsersById] = useState({})
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const coverInputRef = useRef(null)
+
+  async function handleCoverChange(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+
+    const validationError = validateImageFile(file)
+    if (validationError) {
+      toast.error(validationError)
+      return
+    }
+
+    setUploadingCover(true)
+    try {
+      const updated = await updateProjectCoverImage(projectId, file)
+      setProject(updated)
+      toast.success("Cover image updated.")
+    } catch (err) {
+      toast.error(extractApiError(err, "Could not upload cover image."))
+    } finally {
+      setUploadingCover(false)
+    }
+  }
 
   const loadDetails = useCallback(async () => {
     setLoading(true)
@@ -163,15 +192,16 @@ function ProjectDetails() {
     }
   }
 
-  async function handleAddMember(memberUserId) {
-    try {
-      const updated = await addProjectMember(projectId, memberUserId)
-      setProject(updated)
-      toast.success("Member added to project.")
-    } catch (err) {
-      const msg = extractApiError(err, "Could not add member.")
-      throw msg
-    }
+  async function handleAddMember(selectedUser) {
+    const updated = await addProjectMember(projectId, selectedUser._id)
+    setKnownUsersById((prev) => ({
+      ...prev,
+      [String(selectedUser._id)]: selectedUser,
+    }))
+    setProject(updated)
+    toast.success(
+      `${selectedUser.fullName || selectedUser.username} added to project.`
+    )
   }
 
   async function handleRemoveMember(memberId) {
@@ -302,6 +332,23 @@ function ProjectDetails() {
             </Button>
             {isOwner && (
               <>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleCoverChange}
+                  className="hidden"
+                  aria-label="Upload project cover image"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={uploadingCover}
+                  onClick={() => coverInputRef.current?.click()}
+                >
+                  <ImageIcon size={14} />
+                  {project.coverImage ? "Change cover" : "Add cover"}
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -323,6 +370,17 @@ function ProjectDetails() {
           </>
         }
       />
+
+      {/* Project Cover Banner */}
+      {project.coverImage && (
+        <div className="overflow-hidden rounded-[8px] border border-border bg-surface">
+          <img
+            src={project.coverImage}
+            alt={`${project.name} cover`}
+            className="h-44 w-full object-cover sm:h-52"
+          />
+        </div>
+      )}
 
       {/* Progress & Task Counts */}
       <section className="rounded-[8px] border border-border bg-surface p-5">
@@ -409,6 +467,7 @@ function ProjectDetails() {
         owner={project.owner}
         members={project.members}
         currentUser={user}
+        knownUsersById={knownUsersById}
         isOwner={isOwner}
         onAddMember={handleAddMember}
         onRemoveMember={handleRemoveMember}
