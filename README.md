@@ -1,289 +1,192 @@
-# TaskFlow – Collaborative Task Management Backend API
+# TaskFlow – Collaborative Task & Project Management
 
-TaskFlow is a collaborative task management backend API inspired by platforms like Trello and Asana. It allows users to create projects, collaborate with team members, assign tasks, and track project progress.
-
-Built using Node.js, Express.js, MongoDB, and Mongoose, TaskFlow provides RESTful APIs with JWT-based authentication, role-based authorization, and request validation.
+TaskFlow is a full-stack MERN task and project management application that helps individuals, students, and small teams organize projects, collaborate with members, assign tasks, and track progress from a clean workspace.
 
 ## Tech Stack
 
-- **Node.js** – JavaScript runtime
-- **Express.js** – Backend framework
-- **MongoDB Atlas** – NoSQL database
-- **Mongoose** – MongoDB object modeling
-- **JWT** – Authentication
-- **bcrypt** – Password hashing
-- **Zod** – Request validation
-- **Multer** – File handling
-- **Cloudinary** – Image storage integration
-- **Cookie Parser** – Cookie handling
-- **Postman** – API testing
+### Frontend
+- **React 19** + **Vite 8**
+- **Tailwind CSS v4** with centralized light & dark theme tokens
+- **IBM Plex Sans** (`@fontsource/ibm-plex-sans`)
+- **React Router DOM v7**
+- **Axios** (cookie-based auth with `withCredentials`)
+- **React Hot Toast**
+- Custom inline SVG icon set
+
+### Backend
+- **Node.js** + **Express 5**
+- **MongoDB** + **Mongoose**
+- **JWT** access & refresh tokens (HTTP-only cookies)
+- **bcrypt** password hashing
+- **Zod** request validation
+- **Cookie Parser**, **CORS**
+- **Multer** + **Cloudinary** (avatar upload integration planned)
 
 ## Features
 
-### 1. Authentication & User Management
+### Authentication & Profile
+- User registration and login (email or username)
+- Persistent HTTP-only cookie sessions with protected routes
+- Logout and refresh-token rotation endpoint
+- View profile, copy shareable User ID, update full name & email, and change password
 
-- User registration
-- Login using email or username
-- Password hashing using bcrypt
-- JWT access token generation
-- JWT refresh token generation
-- Refresh token management
-- User logout
-- Protected routes using authentication middleware
-- Get current user details
-- Update account details
-- Change password
+### Dashboard
+- Live MongoDB aggregation statistics (Total Projects, Total Tasks, In Progress, Completed)
+- Recent Projects with real task completion progress
+- My Tasks / Recent Tasks overview with quick completion toggle
+- Empty states, loading skeletons, and retryable error handling
 
-### 2. Project Management
+### Project Management
+- Create, list, search, and filter projects (`All`, `Owned by me`, `Shared with me`)
+- Project Details view with progress bar and status breakdown
+- Owner-only edit, delete (with confirmation dialog), add member (by User ID), and remove member actions
 
-- Create projects
-- Retrieve projects belonging to the logged-in user
-- Get project details
-- Update projects
-- Delete projects
-- Add members to projects
-- Remove members from projects
-- Project ownership and member-based authorization
+### Task Management
+- Create, edit, delete, and assign tasks inside projects or from **My Tasks**
+- Status tracking (`todo`, `in-progress`, `completed`) and priority levels (`low`, `medium`, `high`)
+- Due dates with overdue highlighting
+- Search, filter (scope, project, status, priority), and sorting
 
-### 3. Task Management
-
-- Create tasks inside projects
-- Retrieve tasks belonging to a project
-- Get individual task details
-- Update tasks
-- Delete tasks
-- Assign tasks to project members
-- Set task priorities:
-  - Low
-  - Medium
-  - High
-- Track task status:
-  - Todo
-  - In Progress
-  - Completed
-- Set task due dates
-- Filter tasks by status, priority, and assigned user
-- Sort and paginate task results
-
-### 4. Dashboard Statistics
-
-Dashboard statistics are generated using MongoDB aggregation pipelines.
-
-Available statistics include:
-
-- Total projects
-- Total tasks
-- Completed tasks
-- Pending tasks
-- Tasks in progress
-- High-priority tasks
-- Overdue tasks
-
-### 5. Validation & Authorization
-
-- Request validation using Zod
-- MongoDB ObjectId validation
-- Protected API routes
-- Project owner permissions
-- Project member permissions
-- Task assignment restrictions
-- Mongoose schema validation
+### UI & Experience
+- Warm-neutral restrained design system with **Light & Dark mode** (persisted in `localStorage`, respects OS preference)
+- Responsive desktop sidebar, tablet/mobile slide-over drawer, and keyboard-accessible modals
 
 ## Project Structure
 
 ```text
-src/
-├── controllers/
-│   ├── user.controller.js
-│   ├── project.controller.js
-│   ├── task.controller.js
-│   └── dashboard.controller.js
-│
-├── db/
-│   └── index.js
-│
-├── middlewares/
-│   ├── auth.middleware.js
-│   ├── validate.middleware.js
-│   └── upload.middleware.js
-│
-├── models/
-│   ├── user.model.js
-│   ├── project.model.js
-│   └── task.model.js
-│
-├── routes/
-│   ├── user.routes.js
-│   ├── project.routes.js
-│   ├── task.routes.js
-│   └── dashboard.routes.js
-│
-├── validators/
-│   ├── user.validator.js
-│   ├── project.validator.js
-│   └── task.validator.js
-│
-├── utils/
-│   ├── ApiError.js
-│   ├── ApiResponse.js
-│   ├── asyncHandler.js
-│   └── cloudinary.js
-│
-├── app.js
-└── index.js
+Revision/
+├── backend/
+│   ├── src/
+│   │   ├── controllers/      # user, project, task, dashboard
+│   │   ├── db/               # MongoDB connection
+│   │   ├── middlewares/      # auth (JWT), validate (Zod), multer
+│   │   ├── models/           # User, Project, Task schemas
+│   │   ├── routes/           # Express routers
+│   │   ├── utils/            # ApiError, ApiResponse, asyncHandler, cloudinary
+│   │   ├── validators/       # Zod validation schemas
+│   │   ├── app.js            # Express app, CORS, routes, global error handler
+│   │   └── index.js          # Server entrypoint
+│   └── .env.example
+├── frontend/
+│   ├── public/favicon.svg
+│   ├── src/
+│   │   ├── components/       # ui/, common/, projects/, tasks/
+│   │   ├── context/          # AuthContext, ThemeContext
+│   │   ├── hooks/            # useAuth, useTheme
+│   │   ├── layouts/          # AppLayout, AuthLayout
+│   │   ├── pages/            # auth/, dashboard/, projects/, tasks/, profile/
+│   │   ├── services/         # Axios client + auth, project, task, dashboard APIs
+│   │   ├── utils/            # Date formatting helpers
+│   │   ├── App.jsx
+│   │   ├── index.css         # Tailwind v4 @theme light/dark tokens
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── vercel.json           # SPA rewrite rule for production hosting
+│   └── vite.config.js        # Dev proxy (/api -> http://localhost:8000)
+└── README.md
 ```
 
-## Installation & Setup
+## Local Setup
 
 ### 1. Clone the repository
-
 ```bash
-git clone https://github.com/Atharv-Tingane/TaskFlow.git
+git clone https://github.com/Atharv-Tingane/Backend_Rev.git
+cd Backend_Rev
 ```
 
-### 2. Navigate to the project directory
-
+### 2. Configure & start the backend
 ```bash
-cd TaskFlow
-```
-
-### 3. Install dependencies
-
-```bash
+cd backend
 npm install
 ```
 
-### 4. Configure environment variables
-
-Create a `.env` file in the root directory.
-
+Create `backend/.env` (see `backend/.env.example`):
 ```env
 PORT=8000
-
+NODE_ENV=development
 MONGODB_URI=your_mongodb_connection_string
-
 ACCESS_TOKEN_SECRET=your_access_token_secret
 ACCESS_TOKEN_EXPIRY=1d
-
 REFRESH_TOKEN_SECRET=your_refresh_token_secret
 REFRESH_TOKEN_EXPIRY=10d
-
 CORS_ORIGIN=http://localhost:5173
-
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ```
 
-Replace the placeholder values with your actual credentials.
-
-Never commit your `.env` file to GitHub.
-
-### 5. Run the development server
-
+Start the backend server:
 ```bash
 npm run dev
 ```
 
-The server will run at:
-
-```text
-http://localhost:8000
-```
-
-### 6. Run in production
-
+### 3. Configure & start the frontend
+In a second terminal:
 ```bash
-npm start
+cd frontend
+npm install
 ```
+
+Create `frontend/.env` (see `frontend/.env.example`):
+```env
+# Local dev uses the Vite proxy in vite.config.js -> http://localhost:8000
+VITE_API_BASE_URL=/api/v1
+```
+
+Start the Vite dev server:
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
 
 ## API Endpoints
 
-Base URL:
+Base URL: `http://localhost:8000/api/v1`
 
-```text
-http://localhost:8000/api/v1
-```
+### Users & Authentication
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/users/register` | No | Register a new user |
+| POST | `/users/login` | No | Login with email or username |
+| POST | `/users/refresh-token` | Cookie/Body | Refresh access token |
+| POST | `/users/logout` | Yes | Logout and clear cookies |
+| GET | `/users/current-user` | Yes | Get authenticated user |
+| PATCH | `/users/update-account` | Yes | Update full name and email |
+| POST | `/users/change-password` | Yes | Change account password |
 
-### Authentication APIs
+### Projects
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/projects` | Yes | Create project |
+| GET | `/projects` | Yes | List accessible projects |
+| GET | `/projects/:projectId` | Yes | Get project details |
+| PATCH | `/projects/:projectId` | Yes (Owner) | Update project |
+| DELETE | `/projects/:projectId` | Yes (Owner) | Delete project and its tasks |
+| POST | `/projects/:projectId/members` | Yes (Owner) | Add member by `userId` |
+| DELETE | `/projects/:projectId/members/:memberId` | Yes (Owner) | Remove project member |
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/users/register` | Register a user |
-| POST | `/users/login` | Login |
-| POST | `/users/logout` | Logout |
-| GET | `/users/current-user` | Get current user |
+### Tasks
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/tasks` | Yes | Create task inside a project |
+| GET | `/tasks/project/:projectId` | Yes | List project tasks (filter, sort, paginate) |
+| GET | `/tasks/:taskId` | Yes | Get task details |
+| PATCH | `/tasks/:taskId` | Yes | Update task |
+| DELETE | `/tasks/:taskId` | Yes | Delete task |
 
-### Project APIs
+### Dashboard
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/dashboard/stats` | Yes | Aggregated workspace statistics |
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/projects` | Create project |
-| GET | `/projects` | Get user's projects |
-| GET | `/projects/:projectId` | Get project details |
-| PATCH | `/projects/:projectId` | Update project |
-| DELETE | `/projects/:projectId` | Delete project |
-| POST | `/projects/:projectId/members` | Add project member |
-| DELETE | `/projects/:projectId/members/:memberId` | Remove project member |
+## Deployment Notes
+- **Frontend (`frontend/`)**: Build with `npm run build`, output directory `dist`, and set `VITE_API_BASE_URL` to your deployed backend URL (e.g., `https://api.example.com/api/v1`). `frontend/vercel.json` handles SPA route rewrites.
+- **Backend (`backend/`)**: Start with `npm start`, set `NODE_ENV=production`, and set `CORS_ORIGIN` to your deployed frontend URL (no trailing slash). Production cookies use `httpOnly`, `secure: true`, and `sameSite: "none"`.
 
-### Task APIs
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/tasks` | Create task |
-| GET | `/tasks/project/:projectId` | Get project tasks |
-| GET | `/tasks/:taskId` | Get task details |
-| PATCH | `/tasks/:taskId` | Update task |
-| DELETE | `/tasks/:taskId` | Delete task |
-
-### Dashboard APIs
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/dashboard/stats` | Get dashboard statistics |
-
-All protected endpoints require valid authentication.
-
-## API Testing
-
-API endpoints are tested using Postman.
-
-Testing covers:
-
-- User registration and login
-- Authentication and protected routes
-- Project CRUD operations
-- Adding and removing project members
-- Task CRUD operations
-- Task assignment and authorization
-- Filtering, sorting, and pagination
-- Dashboard aggregation
-- Request validation using Zod
-
-## Future Improvements
-
-- React frontend integration
-- Cloudinary image upload completion
-- Backend deployment
-- Automated API testing
-- Improved error handling
-- Database transactions where appropriate
-
-## Learning Objectives
-
-This project was built to gain practical experience with:
-
-- REST API development
-- Node.js and Express.js
-- MongoDB database design
-- Mongoose relationships and queries
-- Authentication and authorization
-- JWT and refresh token workflows
-- Middleware architecture
-- Request validation using Zod
-- MongoDB aggregation pipelines
-- API testing and debugging
-
----
-
-**Built as a learning project to develop practical backend engineering skills.**
+## Future Enhancements
+- Populate user names/avatars on project and task API responses
+- Global `GET /tasks` endpoint for cross-project querying
+- User search/lookup for adding project members by email or username
+- Cloudinary avatar upload UI
+- Automated tests
