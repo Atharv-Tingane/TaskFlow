@@ -1,81 +1,159 @@
+import { useEffect } from "react"
 import { NavLink } from "react-router-dom"
+import Avatar from "../ui/Avatar"
+import ThemeToggle from "../ui/ThemeToggle"
+import {
+  CheckSquareIcon,
+  CloseIcon,
+  DashboardIcon,
+  FolderIcon,
+  TaskFlowLogo,
+  UserIcon,
+} from "../ui/Icons"
 
 const navigation = [
-  {
-    name: "Dashboard",
-    path: "/dashboard",
-    icon: "⌂",
-  },
-  {
-    name: "Projects",
-    path: "/projects",
-    icon: "▦",
-  },
-  {
-    name: "My Tasks",
-    path: "/tasks",
-    icon: "☷",
-  },
-  {
-    name: "Profile",
-    path: "/profile",
-    icon: "○",
-  },
+  { name: "Dashboard", path: "/dashboard", icon: DashboardIcon },
+  { name: "Projects", path: "/projects", icon: FolderIcon },
+  { name: "My Tasks", path: "/tasks", icon: CheckSquareIcon },
+  { name: "Profile", path: "/profile", icon: UserIcon },
 ]
 
-function Sidebar() {
-  return (
-    <aside className="flex h-screen w-62 shrink-0 flex-col border-r border-border bg-surface px-5 py-6">
+function SidebarContent({ user, onNavigate, onClose, showClose = false }) {
+  const displayName = user?.fullName || "Account"
+  const secondaryText = user?.username ? `@${user.username}` : "Sign in to sync"
 
-      {/* Logo */}
-      <div className="mb-10 px-2">
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-          TaskFlow
-        </h1>
+  return (
+    <div className="flex h-full flex-col bg-sidebar px-4 py-5">
+      {/* Brand header */}
+      <div className="mb-7 flex items-center justify-between px-2">
+        <NavLink
+          to="/dashboard"
+          onClick={onNavigate}
+          className="inline-flex items-center gap-2.5 rounded-[6px] focus-visible:outline-offset-4"
+        >
+          <TaskFlowLogo size={26} />
+          <span className="text-[16px] font-semibold tracking-[-0.02em] text-text-primary">
+            TaskFlow
+          </span>
+        </NavLink>
+
+        {showClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-text-secondary transition-colors hover:bg-hover hover:text-text-primary"
+          >
+            <CloseIcon size={16} />
+          </button>
+        )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 space-y-2">
-        {navigation.map((item) => (
+      {/* Primary navigation */}
+      <nav aria-label="Main navigation" className="flex-1 space-y-1">
+        {navigation.map(({ name, path, icon: Icon }) => (
           <NavLink
-            key={item.name}
-            to={item.path}
+            key={path}
+            to={path}
+            onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors ${
+              `flex items-center gap-2.5 rounded-[6px] border px-2.5 py-2 text-[13px] font-medium transition-colors ${
                 isActive
-                  ? "bg-accent/10 text-accent"
-                  : "text-text-secondary hover:bg-background hover:text-text-primary"
+                  ? "border-border bg-surface text-text-primary"
+                  : "border-transparent text-text-secondary hover:bg-hover hover:text-text-primary"
               }`
             }
           >
-            <span className="w-5 text-center text-lg">
-              {item.icon}
-            </span>
-
-            {item.name}
+            {({ isActive }) => (
+              <>
+                <Icon
+                  size={16}
+                  className={isActive ? "text-accent" : "text-text-secondary"}
+                />
+                <span>{name}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
-      {/* User information */}
-      <div className="border-t border-border pt-5">
-        <div className="flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
-            AT
-          </div>
+      {/* Theme toggle & account footer */}
+      <div className="space-y-2 border-t border-border pt-3">
+        <ThemeToggle showLabel />
 
-          <div>
-            <p className="text-sm font-semibold text-text-primary">
-              User Name
+        <NavLink
+          to="/profile"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 transition-colors hover:bg-hover"
+        >
+          <Avatar
+            name={displayName}
+            src={user?.avatar || ""}
+            size="md"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium text-text-primary">
+              {displayName}
             </p>
-            <p className="text-xs text-text-secondary">
-              Personal Account
+            <p className="truncate text-[12px] text-text-secondary">
+              {secondaryText}
             </p>
           </div>
-        </div>
+        </NavLink>
       </div>
+    </div>
+  )
+}
 
-    </aside>
+function Sidebar({ user = null, isOpen = false, onClose }) {
+  // Allow closing the mobile drawer with Escape
+  useEffect(() => {
+    if (!isOpen) return
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        onClose?.()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [isOpen, onClose])
+
+  return (
+    <>
+      {/* Desktop & laptop persistent sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-border lg:block">
+        <SidebarContent user={user} />
+      </aside>
+
+      {/* Tablet & mobile slide-over drawer */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <div
+            onClick={onClose}
+            aria-hidden="true"
+            className="fixed inset-0 bg-text-primary/25 transition-opacity"
+          />
+          <aside
+            className="relative z-50 h-full w-[264px] max-w-[82vw] border-r border-border bg-sidebar"
+            style={{ boxShadow: "var(--shadow-modal)" }}
+          >
+            <SidebarContent
+              user={user}
+              showClose
+              onClose={onClose}
+              onNavigate={onClose}
+            />
+          </aside>
+        </div>
+      )}
+    </>
   )
 }
 

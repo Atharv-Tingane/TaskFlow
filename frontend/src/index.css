@@ -6,32 +6,149 @@
 @import "@fontsource/ibm-plex-sans/700.css";
 
 @theme {
-  --font-sans: "IBM Plex Sans", sans-serif;
+  /* Typography */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --color-background: #F7F6F2;
+  /* Surfaces & Backgrounds (aligned with TaskFlow Design System v1.0) */
+  --color-background: #FAF9F7;
   --color-surface: #FFFFFF;
+  --color-sidebar: #F4F3EF;
+  --color-subtle: #F2F1ED;
+  --color-hover: #ECEAE4;
+  --color-selected: #E7E5DE;
 
-  --color-text-primary: #252A30;
-  --color-text-secondary: #69717C;
+  /* Borders */
+  --color-border: #E3E0D6;
+  --color-border-strong: #C8C7BE;
+  --color-border-subtle: #ECEAE4;
 
-  --color-border: #E5E3DD;
+  /* Text */
+  --color-text-primary: #1A1918;
+  --color-text-body: #1F1E1C;
+  --color-text-secondary: #6F6B63;
+  --color-text-tertiary: #8C887F;
 
-  --color-accent: #526D87;
-  --color-accent-hover: #405A73;
+  /* Accent (Muted Steel Blue) */
+  --color-accent: #3D6285;
+  --color-accent-hover: #31506E;
+  --color-accent-subtle: #EFF3F7;
+  --color-accent-border: #C4D2E0;
+  --color-accent-text: #2C4C6A;
 
-  --color-success: #4D8065;
-  --color-warning: #B98542;
-  --color-danger: #B65C58;
+  /* Semantic Status Colors */
+  --color-success: #2F6B48;
+  --color-success-bg: #EEF4F0;
+  --color-success-border: #C7DBCE;
+
+  --color-warning: #8A6118;
+  --color-warning-bg: #F7F2E7;
+  --color-warning-border: #E6D6B8;
+
+  --color-danger: #9B3333;
+  --color-danger-bg: #F7EDED;
+  --color-danger-border: #E5C8C8;
+
+  --color-neutral-bg: #F2F1ED;
+  --color-neutral-border: #DCDAD2;
+  --color-neutral-text: #59564F;
+
+  /* Restrained Shadows (popovers & modals only) */
+  --shadow-popover: 0 4px 16px -2px rgba(26, 25, 24, 0.08), 0 1px 3px rgba(26, 25, 24, 0.05);
+  --shadow-modal: 0 16px 40px -8px rgba(26, 25, 24, 0.14), 0 4px 12px rgba(26, 25, 24, 0.06);
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    /* Surfaces & Backgrounds */
+    --color-background: #141413;
+    --color-surface: #1C1C1A;
+    --color-sidebar: #171715;
+    --color-subtle: #232320;
+    --color-hover: #2A2A26;
+    --color-selected: #32322D;
+
+    /* Borders */
+    --color-border: #2E2D29;
+    --color-border-strong: #43413B;
+    --color-border-subtle: #262522;
+
+    /* Text */
+    --color-text-primary: #F2F0EB;
+    --color-text-body: #DEDBD4;
+    --color-text-secondary: #A39E95;
+    --color-text-tertiary: #78746C;
+
+    /* Accent (Muted Steel Blue tuned for dark contrast) */
+    --color-accent: #4F789E;
+    --color-accent-hover: #5E89B0;
+    --color-accent-subtle: #1E2833;
+    --color-accent-border: #324457;
+    --color-accent-text: #94B8DC;
+
+    /* Semantic Status Colors */
+    --color-success: #5FA97D;
+    --color-success-bg: #18261E;
+    --color-success-border: #294033;
+
+    --color-warning: #D4A14C;
+    --color-warning-bg: #292116;
+    --color-warning-border: #453620;
+
+    --color-danger: #D97370;
+    --color-danger-bg: #2C1B1B;
+    --color-danger-border: #4A2B2B;
+
+    --color-neutral-bg: #242420;
+    --color-neutral-border: #363530;
+    --color-neutral-text: #C4C0B7;
+
+    /* Restrained Dark Shadows */
+    --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.3);
+    --shadow-modal: 0 20px 48px -8px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+  }
+
+  /* Consistent keyboard focus ring across interactive controls */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Keep browser autofill aligned with TaskFlow surface styling */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill {
+    -webkit-text-fill-color: var(--color-text-primary);
+    -webkit-box-shadow: 0 0 0 1000px var(--color-surface) inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  font-family: "IBM Plex Sans", sans-serif;
-  background-color: var(--color-background);
-  color: var(--color-text-primary);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
