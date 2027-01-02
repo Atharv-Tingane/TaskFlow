@@ -138,7 +138,7 @@ function Register() {
           name="fullName"
           type="text"
           autoComplete="name"
-          placeholder="Atharv Tingane"
+          placeholder="Enter your full name"
           value={form.fullName}
           onChange={(event) => updateField("fullName", event.target.value)}
           error={errors.fullName}
@@ -151,7 +151,7 @@ function Register() {
           name="username"
           type="text"
           autoComplete="username"
-          placeholder="atharv"
+          placeholder="yourname"
           value={form.username}
           onChange={(event) => updateField("username", event.target.value)}
           error={errors.username}
