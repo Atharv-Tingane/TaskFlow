@@ -6,6 +6,7 @@ import { ThemeProvider } from "./context/ThemeContext"
 import ProtectedRoute from "./components/common/ProtectedRoute"
 import AppLayout from "./layouts/AppLayout"
 
+import Landing from "./pages/landing/Landing"
 import Login from "./pages/auth/login"
 import Register from "./pages/auth/Register"
 import Dashboard from "./pages/dashboard/Dashboard"
@@ -48,8 +49,8 @@ function App() {
           />
 
           <Routes>
-            {/* Default redirect */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Public landing page */}
+            <Route path="/" element={<Landing />} />
 
             {/* Public authentication routes */}
             <Route path="/login" element={<Login />} />
@@ -67,7 +68,7 @@ function App() {
             </Route>
 
             {/* Fallback */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
