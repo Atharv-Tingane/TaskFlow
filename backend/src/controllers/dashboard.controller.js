@@ -82,6 +82,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
                         $cond: [
                             {
                                 $and: [
+                                    { $ne: ["$dueDate", null] },
                                     { $lt: ["$dueDate", new Date()] },
                                     { $ne: ["$status", "completed"] }
                                 ]

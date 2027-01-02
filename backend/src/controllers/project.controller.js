@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { User } from "../models/user.model.js";
 import { Task } from "../models/task.model.js";
 import { Project } from "../models/project.model.js";
@@ -117,10 +118,7 @@ const updateProject = asyncHandler(async (req, res) => {
     const updatedProject = await Project.findByIdAndUpdate(
         projectId,
         {
-            $set: {
-                name: name,
-                description: description
-            }
+            $set: updateFields
         },
         { new: true, runValidators: true }
     );
