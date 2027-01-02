@@ -6,6 +6,15 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose";
 
+const getCookieOptions = () => {
+    const isProduction = process.env.NODE_ENV === "production";
+    return {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
+    };
+};
+
 const generateAccessAndRefreshTokens = async (userId) => {
     try {
         const user = await User.findById(userId);
@@ -109,8 +118,12 @@ const loginUser = asyncHandler(async(req, res)=>{
         throw new ApiError(400, "username or email is required")
     }
 
+    const query = [];
+    if (username) query.push({ username: username.toLowerCase().trim() });
+    if (email) query.push({ email: email.toLowerCase().trim() });
+
     const user = await User.findOne({
-        $or: [{username},{email}]
+        $or: query
     })
 
     if(!user){
@@ -127,10 +140,7 @@ const loginUser = asyncHandler(async(req, res)=>{
 
     const loggedInUser = await User.findById(user._id).select("-password -refreshToken")
 
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
+    const options = getCookieOptions();
 
       return res
     .status(200)
@@ -161,10 +171,7 @@ const logoutUser = asyncHandler(async(req, res) => {
         }
     )
 
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
+    const options = getCookieOptions();
 
     return res
     .status(200)
@@ -200,13 +207,9 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         const {
             accessToken,
             refreshToken: newRefreshToken
-        } = await generateAccessAndRefereshTokens(user._id);
+        } = await generateAccessAndRefreshTokens(user._id);
 
-        const options = {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict"
-        };
+        const options = getCookieOptions();
 
         return res
             .status(200)

@@ -11,7 +11,7 @@ const app = express();
 
 // Middlewares
 app.use(cors({
-    origin: process.env.CORS_ORIGIN,
+    origin: process.env.CORS_ORIGIN?.trim() || "http://localhost:5173",
     credentials: true
 }));
 
@@ -29,5 +29,16 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/projects", projectRouter);
 app.use("/api/v1/tasks", taskRouter);
 app.use("/api/v1/dashboard", dashboardRouter);
+
+// Global error handler
+app.use((err, req, res, _next) => {
+    const statusCode = err.statusCode || 500;
+    return res.status(statusCode).json({
+        success: false,
+        statusCode,
+        message: err.message || "Internal server error",
+        errors: err.errors || []
+    });
+});
 
 export { app };
